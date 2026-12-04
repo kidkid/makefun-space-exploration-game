@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vespera Drift — Deep Space Cartography</title>
+<link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+<canvas id="space-canvas" aria-label="Vespera Drift space exploration map"></canvas>
+
+<div id="hud" class="hud hidden">
+  <!-- Top-left: Ship Telemetry & Resource Figures -->
+  <section id="telemetry-panel" class="panel telemetry-panel" aria-label="Ship telemetry">
+    <div class="panel-header">
+      <span class="ship-badge">ISV VESPERA</span>
+      <span id="hud-zone" class="zone-pill">INNER HELIOSPHERE</span>
+    </div>
+    <div class="resource-grid">
+      <div class="res-row">
+        <span class="res-label">FUEL</span>
+        <div class="bar-track"><div id="bar-fuel" class="bar-fill fuel"></div></div>
+        <span id="val-fuel" class="res-val">180 / 200 t</span>
+      </div>
+      <div class="res-row">
+        <span class="res-label">HULL</span>
+        <div class="bar-track"><div id="bar-hull" class="bar-fill hull"></div></div>
+        <span id="val-hull" class="res-val">100%</span>
+      </div>
+    </div>
+    <div class="stat-strip">
+      <div class="stat-item"><span class="stat-k">DATA</span><span id="val-data" class="stat-v accent">✦ 0</span></div>
+      <div class="stat-item"><span class="stat-k">CHARTED</span><span id="val-charted" class="stat-v">0 / 18</span></div>
+      <div class="stat-item"><span class="stat-k">MONOLITHS</span><span id="val-monoliths" class="stat-v gold">0 / 3</span></div>
+      <div class="stat-item"><span class="stat-k">CYCLE</span><span id="val-cycle" class="stat-v">SOL 01</span></div>
+    </div>
+  </section>
+
+  <!-- Right-side: Discovery Log & Target Inspector -->
+  <aside id="log-panel" class="panel log-panel" aria-label="Expedition log">
+    <div class="panel-header">
+      <span>EXPEDITION LOG</span>
+      <span id="hud-speed" class="speed-pill">0 m/s</span>
+    </div>
+    <ul id="log-list" class="log-list"></ul>
+    <div id="target-card" class="target-card hidden">
+      <div class="target-top">
+        <span id="target-name" class="target-name">—</span>
+        <span id="target-kind" class="target-kind">—</span>
+      </div>
+      <p id="target-desc" class="target-desc"></p>
+      <div id="target-actions" class="target-actions"></div>
+    </div>
+  </aside>
+
+  <!-- Bottom-left: Controls & Systems Bar -->
+  <section id="controls-panel" class="panel controls-panel" aria-label="Ship systems">
+    <div class="module-row">
+      <button id="btn-scan" class="mod-btn" type="button" title="Pulse Scanner (Space)">
+        <span class="key-cap">SPACE</span> PULSE SCAN
+      </button>
+      <button id="btn-survey" class="mod-btn" type="button" title="Survey / Dock (E)">
+        <span class="key-cap">E</span> SURVEY
+      </button>
+      <button id="btn-upgrade" class="mod-btn" type="button" title="Ship Upgrades (U)">
+        <span class="key-cap">U</span> UPGRADES <span id="upgrade-dot" class="dot hidden"></span>
+      </button>
+      <button id="btn-audio" class="mod-btn icon-btn" type="button" title="Toggle Audio (M)">
+        <span class="key-cap">M</span> SFX
+      </button>
+    </div>
+    <div class="hint-line">WASD / Arrows: Thrust · Shift: Overdrive · Click Map: Set Course</div>
+  </section>
+
+  <!-- Bottom-right: Tactical Star Chart -->
+  <section id="chart-panel" class="panel chart-panel" aria-label="Sector star chart">
+    <div class="chart-header">
+      <span>SECTOR CHART</span>
+      <span id="chart-coords">0, 0</span>
+    </div>
+    <canvas id="minimap-canvas" width="184" height="184"></canvas>
+  </section>
+</div>
+
+<!-- Upgrade Modal -->
+<div id="upgrade-modal" class="modal hidden" role="dialog" aria-label="Ship upgrades">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>VESPERA ENGINEERING</h2>
+      <button id="btn-close-upgrade" class="close-btn" type="button">✕</button>
+    </div>
+    <p class="modal-sub">Spend collected Survey Data to refit ship subsystems.</p>
+    <div id="upgrade-list" class="upgrade-list"></div>
+  </div>
+</div>
+
+<!-- Title / End Overlay -->
+<div id="overlay" class="overlay">
+  <div class="overlay-card">
+    <div class="eyebrow">DEEP SPACE CARTOGRAPHY EXPEDITION</div>
+    <h1 id="overlay-title">VESPERA DRIFT</h1>
+    <p id="overlay-copy">
+      Chart three perilous star zones, ride planetary gravity slingshots, skim gas giants for fuel,
+      and triangulate three Ancient Monoliths to unlock the Abyssal Sanctuary.
+    </p>
+    <div id="overlay-stats" class="overlay-stats hidden"></div>
+    <div class="overlay-controls">
+      <div><strong>WASD / Arrows</strong> or <strong>Click</strong> to pilot</div>
+      <div><strong>SPACE</strong> Pulse Scan · <strong>E</strong> Survey / Skim / Dock · <strong>U</strong> Upgrades</div>
+    </div>
+    <button id="btn-launch" class="launch-btn" type="button">LAUNCH EXPEDITION</button>
+  </div>
+</div>
+
+<p id="sr-status" class="sr-only" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
