@@ -1,11 +1,13 @@
-// Seeded procedural star sector generator across 3 distinct exploration zones
+// Seeded procedural 3-zone star sector, solar storm cycle, and textured celestial bodies
+
+import { bakeBodyTexture } from './textures.js';
 
 export const WORLD_RADIUS = 2550;
 
 export const ZONES = [
-  { id: 'inner', name: 'INNER HELIOSPHERE', maxDist: 880, color: '#4de3ff', multiplier: 1 },
-  { id: 'shoals', name: 'THE AMBER SHOALS', maxDist: 1680, color: '#ffb84d', multiplier: 1.5 },
-  { id: 'rim', name: 'THE ABYSSAL RIM', maxDist: 2600, color: '#b47cff', multiplier: 2.5 },
+  { id: 'inner', name: 'INNER HELIOSPHERE', maxDist: 880, color: '#4ee8d8', multiplier: 1.0 },
+  { id: 'shoals', name: 'THE AMBER SHOALS', maxDist: 1680, color: '#ecc066', multiplier: 1.6 },
+  { id: 'rim', name: 'THE ABYSSAL RIM', maxDist: 2560, color: '#b88aff', multiplier: 2.5 },
 ];
 
 export function createRng(seed) {
@@ -24,164 +26,249 @@ export function getZoneForPos(x, y) {
   return ZONES[ZONES.length - 1];
 }
 
-const PREFIXES = ['Aurelia', 'Thalassa', 'Pyros', 'Kestrel', 'Vesper', 'Cinder', 'Nereid', 'Boreal', 'Sable', 'Halcyon', 'Solis', 'Cygnus', 'Ochre', 'Veridian', 'Tarsus', 'Pelagia', 'Zephyr', 'Lyra'];
-const SUFFIXES = ['Prime', 'IV', 'Major', 'IX', 'Reach', 'Drift', 'Station', 'Hollow', 'Shoal', 'Veil', 'Sanctum', 'Relay'];
+export function isLandable(body) {
+  return body && (body.kind === 'ocean' || body.kind === 'volcanic' || body.kind === 'cryo');
+}
 
-export function generateSector(seed = 7) {
+export function generateSector(seed = 11) {
   const rng = createRng(seed);
   const bodies = [];
   const nebulae = [];
   const asteroids = [];
   const stars = [];
 
-  // Central beacon star (Helios Vespera)
+  // Central Star: Solis Almagest
   bodies.push({
     id: 'star-central',
-    name: 'Helios Vespera',
+    name: 'Solis Almagest',
     kind: 'star',
     x: 0,
     y: 0,
-    radius: 78,
-    mass: 420000,
-    color: '#ffd269',
-    glow: '#ff7a2e',
+    radius: 86,
+    mass: 440000,
+    color: '#ffd16b',
+    glow: '#ff8a34',
     ring: false,
     scanned: true,
     surveyed: true,
     zone: 'inner',
-    desc: 'A warm K-type primary anchoring the Inner Heliosphere. Keep clear of its corona.',
+    desc: 'Golden K-class primary illuminating the Gilded Reach. Periodic coronal flares sweep outward.',
     dataReward: 0,
     fuelYield: 0,
+    seed: 101,
   });
 
-  // Home Relay Station near starting orbit
+  // Home Cartography Dock
   bodies.push({
     id: 'station-origin',
-    name: 'Outpost Astrolabe',
+    name: 'Astrolabe Anchorage',
     kind: 'station',
     x: 245,
-    y: -155,
-    radius: 26,
+    y: -145,
+    radius: 28,
     mass: 0,
-    color: '#6fffe9',
-    glow: '#4de3ff',
+    color: '#ecc066',
+    glow: '#4ee8d8',
     ring: false,
     scanned: true,
     surveyed: true,
     zone: 'inner',
-    desc: 'Orbital cartography dock. Refuels reserves, patches hull plating, and installs upgrades.',
+    desc: 'Brass-ringed orbital anchorage. Refuels xenon reserves, repairs hull plates, and calibrates rover gear.',
     dataReward: 0,
-    fuelYield: 90,
+    fuelYield: 100,
+    seed: 102,
   });
 
-  const templates = [
-    // Inner Heliosphere (5 sites)
-    { kind: 'ocean', dist: [360, 500], angle: 0.55, r: 34, mass: 120000, col: '#2b9dff', glow: '#6be8ff', desc: 'Tidal ocean world with bioluminescent reefs. Sub-surface probe yields rich data.' },
-    { kind: 'gas', dist: [560, 700], angle: 2.35, r: 52, mass: 230000, col: '#e2a35b', glow: '#ffd28a', ring: true, desc: 'Ringed gas giant. Skim its upper atmosphere along the cyan arc to siphon hydrogen fuel.' },
-    { kind: 'volcanic', dist: [440, 620], angle: 4.1, r: 28, mass: 95000, col: '#d9534f', glow: '#ff9642', desc: 'Tectonic forge moon rich in heavy isotopes and thermal vents.' },
-    { kind: 'derelict', dist: [680, 820], angle: 5.3, r: 22, mass: 0, col: '#90a4be', glow: '#4de3ff', desc: 'Drifting survey hulk from an earlier expedition. Holds intact star charts.' },
-    { kind: 'monolith', dist: [760, 860], angle: 1.45, r: 24, mass: 45000, col: '#ffe073', glow: '#ffe073', desc: 'Ancient Monolith I. Scanning it calibrates one vector toward the Abyssal Sanctuary.' },
+  const definitions = [
+    // Inner Heliosphere — richly clustered so multiple iconic places frame together
+    {
+      name: 'Pelagia IV', kind: 'ocean', dist: 410, angle: 0.42, r: 44, mass: 140000,
+      color: '#2b9dff', glow: '#5eeeff', landable: true,
+      desc: 'Archipelago ocean world under drifting trade clouds. Deploy rover on sunlit coral atolls.',
+    },
+    {
+      name: 'Ochre Sovereign', kind: 'gas', dist: 560, angle: 2.38, r: 66, mass: 270000,
+      color: '#e59d52', glow: '#ffd68c', ring: true, ringAngle: -0.28,
+      desc: 'Banded amber gas giant with icy rings. Skim its upper corridor to siphon xenon-hydrogen fuel.',
+    },
+    {
+      name: 'Cinder Basalt', kind: 'volcanic', dist: 485, angle: 4.02, r: 38, mass: 115000,
+      color: '#d9534f', glow: '#ff9040', landable: true,
+      desc: 'Tectonic caldera world veined with magma fissures. High-value Thermal Core outcrops on surface.',
+    },
+    {
+      name: 'Hulk Meridian', kind: 'derelict', dist: 720, angle: 5.32, r: 25, mass: 0,
+      color: '#9aa8c4', glow: '#4ee8d8',
+      desc: 'Drifting brass-era survey frigate. Contains intact star charts and emergency fuel cells.',
+    },
+    {
+      name: 'Obelisk I · Zenith', kind: 'monolith', dist: 785, angle: 1.48, r: 28, mass: 55000,
+      color: '#ecc066', glow: '#ffe28a',
+      desc: 'First Precursor Obelisk. Scanning calibrates vector 1/3 toward the Gilded Sanctuary.',
+    },
 
-    // The Amber Shoals (7 sites)
-    { kind: 'gas', dist: [1020, 1220], angle: 0.9, r: 58, mass: 270000, col: '#c97848', glow: '#ffb84d', ring: true, desc: 'Turbulent amber super-giant. Rich atmospheric hydrogen reserves for daring pilots.' },
-    { kind: 'ocean', dist: [1100, 1340], angle: 2.75, r: 38, mass: 135000, col: '#29b6a8', glow: '#6fffe9', desc: 'Ice-crusted pelagic planet with deep thermal trenches.' },
-    { kind: 'station', dist: [1250, 1450], angle: 4.4, r: 26, mass: 0, col: '#6fffe9', glow: '#4de3ff', desc: 'Forward Relay Cairn. Automated fuel depot and hull repair bay.' },
-    { kind: 'derelict', dist: [1320, 1540], angle: 5.7, r: 24, mass: 0, col: '#a3b3cc', glow: '#ffb84d', desc: 'Wrecked plasma freighter. Salvageable fuel cells and navigation logs.' },
-    { kind: 'volcanic', dist: [980, 1180], angle: 3.55, r: 32, mass: 110000, col: '#c74242', glow: '#ff7043', desc: 'Obsidian world scarred by magma rivers. High survey value.' },
-    { kind: 'monolith', dist: [1440, 1620], angle: 1.95, r: 25, mass: 55000, col: '#ffe073', glow: '#ffe073', desc: 'Ancient Monolith II. Resonates with sub-space harmonics.' },
-    { kind: 'comet', dist: [1180, 1420], angle: 0.15, r: 20, mass: 25000, col: '#8be9fd', glow: '#d6f8ff', desc: 'Cryo-comet trailing ionized ice. Harvests clean fuel and cryo-data.' },
+    // The Amber Shoals
+    {
+      name: 'Glacis Reach', kind: 'cryo', dist: 1090, angle: 0.88, r: 42, mass: 135000,
+      color: '#88dfff', glow: '#c8f6ff', landable: true,
+      desc: 'Fractured cryo-crystalline world. Surface rover can drill buried Aether ice cores.',
+    },
+    {
+      name: 'Saffron Titan', kind: 'gas', dist: 1240, angle: 2.86, r: 72, mass: 300000,
+      color: '#cc7b44', glow: '#ffbe66', ring: true, ringAngle: 0.24,
+      desc: 'Storm-swept super-giant in the Amber Shoals. Generous fuel skim corridor for deep-rim hops.',
+    },
+    {
+      name: 'Relay Cairn', kind: 'station', dist: 1310, angle: 4.38, r: 28, mass: 0,
+      color: '#ecc066', glow: '#4ee8d8',
+      desc: 'Forward automated fuel & repair anchorage on the Shoals frontier.',
+    },
+    {
+      name: 'Pyrite Caldera', kind: 'volcanic', dist: 1060, angle: 3.55, r: 36, mass: 110000,
+      color: '#c9433d', glow: '#ff7040', landable: true,
+      desc: 'Sulfurous forge moon rich in precursor alloy veins. Surface landing supported.',
+    },
+    {
+      name: 'Ark Halcyon', kind: 'derelict', dist: 1460, angle: 5.72, r: 26, mass: 0,
+      color: '#a8b6cf', glow: '#ecc066',
+      desc: 'Precursor cartography ark. Houses Magneto-Sail telemetry and salvage fuel.',
+    },
+    {
+      name: 'Obelisk II · Nadir', kind: 'monolith', dist: 1520, angle: 1.96, r: 29, mass: 60000,
+      color: '#ecc066', glow: '#ffe28a',
+      desc: 'Second Precursor Obelisk. Resonates with sub-space harmonics across the Shoals.',
+    },
+    {
+      name: 'Rime Comet', kind: 'comet', dist: 1190, angle: 0.08, r: 24, mass: 30000,
+      color: '#8ceeff', glow: '#e0fbff',
+      desc: 'Ionized ice comet trailing pale plasma. Harvests clean fuel and cryo-isotopes.',
+    },
 
-    // The Abyssal Rim (6 sites)
-    { kind: 'singularity', dist: [1880, 2150], angle: 3.1, r: 44, mass: 480000, col: '#090612', glow: '#b47cff', ring: true, desc: 'Collapsed magnetar remnant. Extreme gravity well—slingshot past its accretion ring for massive data.' },
-    { kind: 'ocean', dist: [1850, 2100], angle: 0.7, r: 40, mass: 145000, col: '#5a63e8', glow: '#9da5ff', desc: 'Abyssal twilight world lit only by auroral storms.' },
-    { kind: 'gas', dist: [1950, 2240], angle: 4.95, r: 62, mass: 295000, col: '#6d4fa8', glow: '#c69cff', ring: true, desc: 'Violet ice-giant at the edge of charted space. Deep deuterium reserves.' },
-    { kind: 'monolith', dist: [2040, 2320], angle: 2.25, r: 26, mass: 60000, col: '#ffe073', glow: '#ffe073', desc: 'Ancient Monolith III. Completes the triangulation of the Abyssal Sanctuary.' },
-    { kind: 'derelict', dist: [1760, 1980], angle: 5.85, r: 24, mass: 0, col: '#8e9bb5', glow: '#b47cff', desc: 'Precursor research ark. Contains rare Magneto-Sail schematics.' },
-    { kind: 'sanctuary', dist: [2280, 2420], angle: 1.25, r: 36, mass: 90000, col: '#ffe073', glow: '#4de3ff', ring: true, desc: 'The Abyssal Sanctuary—a precursor waygate unlocked by triangulating all 3 Monoliths.' },
+    // The Abyssal Rim
+    {
+      name: 'The Abyssal Eye', kind: 'singularity', dist: 1960, angle: 3.12, r: 48, mass: 520000,
+      color: '#0a0616', glow: '#b88aff', ring: true, ringAngle: -0.26,
+      desc: 'Collapsed magnetar singularity with warped accretion disk. Extreme gravity slingshot reward.',
+    },
+    {
+      name: 'Vespera Pelagos', kind: 'ocean', dist: 1920, angle: 0.68, r: 44, mass: 150000,
+      color: '#4e63e8', glow: '#99a8ff', landable: true,
+      desc: 'Twilight ocean planet illuminated by permanent auroral storms. Land rover to chart ruins.',
+    },
+    {
+      name: 'Amethyst Giant', kind: 'gas', dist: 2110, angle: 4.92, r: 68, mass: 310000,
+      color: '#7856b8', glow: '#c89eff', ring: true, ringAngle: 0.31,
+      desc: 'Deep-rim violet ice giant holding dense deuterium pockets.',
+    },
+    {
+      name: 'Obelisk III · Omega', kind: 'monolith', dist: 2160, angle: 2.26, r: 30, mass: 65000,
+      color: '#ecc066', glow: '#ffe28a',
+      desc: 'Final Precursor Obelisk. Completes triangulation of the Gilded Sanctuary.',
+    },
+    {
+      name: 'Gilded Sanctuary', kind: 'sanctuary', dist: 2340, angle: 1.24, r: 42, mass: 95000,
+      color: '#ecc066', glow: '#4ee8d8', ring: true, ringAngle: 0.14,
+      desc: 'The Precursor Astrolabe Vault at the edge of the Reach. Unlocked by all 3 Obelisks.',
+    },
   ];
 
-  const usedNames = new Set();
-  templates.forEach((tpl, idx) => {
-    const dist = tpl.dist[0] + rng() * (tpl.dist[1] - tpl.dist[0]);
-    const angle = tpl.angle + (rng() - 0.5) * 0.32;
+  definitions.forEach((def, idx) => {
+    const angle = def.angle + (rng() - 0.5) * 0.12;
+    const dist = def.dist + (rng() - 0.5) * 35;
     const x = Math.cos(angle) * dist;
     const y = Math.sin(angle) * dist;
-
-    let name = `${PREFIXES[(idx * 3 + Math.floor(rng() * 5)) % PREFIXES.length]} ${SUFFIXES[(idx * 2 + Math.floor(rng() * 4)) % SUFFIXES.length]}`;
-    while (usedNames.has(name)) {
-      name = `${PREFIXES[Math.floor(rng() * PREFIXES.length)]}-${Math.floor(10 + rng() * 89)}`;
-    }
-    usedNames.add(name);
-    if (tpl.kind === 'monolith') name = `Monolith ${['Alpha', 'Vesper', 'Omega'][bodies.filter((b) => b.kind === 'monolith').length]}`;
-    if (tpl.kind === 'sanctuary') name = 'Abyssal Sanctuary';
-    if (tpl.kind === 'station') name = 'Relay Cairn';
-
     const zone = getZoneForPos(x, y);
-    const baseData = tpl.kind === 'sanctuary' ? 350 : tpl.kind === 'singularity' ? 220 : tpl.kind === 'monolith' ? 140 : tpl.kind === 'derelict' ? 110 : 85;
+    const baseData = def.kind === 'sanctuary' ? 420 : def.kind === 'singularity' ? 240 : def.kind === 'monolith' ? 160 : def.kind === 'derelict' ? 120 : 95;
+
     bodies.push({
       id: `body-${idx}`,
-      name,
-      kind: tpl.kind,
+      name: def.name,
+      kind: def.kind,
       x,
       y,
-      radius: tpl.r,
-      mass: tpl.mass,
-      color: tpl.col,
-      glow: tpl.glow,
-      ring: Boolean(tpl.ring),
-      ringAngle: -0.35 + rng() * 0.7,
+      radius: def.r,
+      mass: def.mass,
+      color: def.color,
+      glow: def.glow,
+      ring: Boolean(def.ring),
+      ringAngle: def.ringAngle ?? -0.25,
       scanned: false,
       surveyed: false,
+      surfaceCleared: false,
       skimmedFuel: 0,
-      maxSkimFuel: tpl.kind === 'gas' ? 75 : 0,
+      maxSkimFuel: def.kind === 'gas' ? 85 : 0,
       zone: zone.id,
-      desc: tpl.desc,
+      desc: def.desc,
       dataReward: Math.round(baseData * zone.multiplier),
-      fuelYield: tpl.kind === 'station' ? 100 : tpl.kind === 'comet' ? 50 : tpl.kind === 'derelict' ? 35 : 0,
-      seed: Math.floor(rng() * 10000),
+      fuelYield: def.kind === 'station' ? 100 : def.kind === 'comet' ? 55 : def.kind === 'derelict' ? 40 : 0,
+      seed: 200 + idx * 37,
     });
   });
 
-  // Procedural nebula clouds for visual depth
-  for (let i = 0; i < 24; i++) {
-    const d = 550 + rng() * 1950;
+  // Pre-bake procedural pixel-level textures for spherical worlds & stars
+  for (const b of bodies) {
+    if (b.kind === 'star' || b.kind === 'ocean' || b.kind === 'gas' || b.kind === 'volcanic' || b.kind === 'cryo' || b.kind === 'comet' || b.kind === 'singularity') {
+      b.texture = bakeBodyTexture(b);
+    }
+  }
+
+  // Rich multi-layered painted nebulae clouds
+  const nebulaPalettes = {
+    inner: ['rgba(36, 134, 184, 0.16)', 'rgba(218, 146, 58, 0.14)', 'rgba(68, 198, 194, 0.11)'],
+    shoals: ['rgba(226, 138, 48, 0.18)', 'rgba(182, 86, 54, 0.14)', 'rgba(72, 166, 182, 0.12)'],
+    rim: ['rgba(136, 78, 224, 0.2)', 'rgba(218, 152, 74, 0.12)', 'rgba(74, 108, 220, 0.16)'],
+  };
+  for (let i = 0; i < 42; i++) {
+    const d = 220 + rng() * 2250;
     const a = rng() * Math.PI * 2;
-    const z = getZoneForPos(Math.cos(a) * d, Math.sin(a) * d);
+    const x = Math.cos(a) * d;
+    const y = Math.sin(a) * d;
+    const z = getZoneForPos(x, y);
+    const pal = nebulaPalettes[z.id];
     nebulae.push({
-      x: Math.cos(a) * d,
-      y: Math.sin(a) * d,
-      r: 260 + rng() * 380,
-      color: z.id === 'inner' ? 'rgba(40, 150, 235, 0.14)' : z.id === 'shoals' ? 'rgba(235, 145, 55, 0.14)' : 'rgba(140, 88, 245, 0.16)',
+      x,
+      y,
+      r: 240 + rng() * 440,
+      color: pal[i % pal.length],
     });
   }
 
-  // Asteroid belt clusters in Shoals & Rim
-  for (let i = 0; i < 72; i++) {
-    const d = (i < 42 ? 960 + rng() * 580 : 1740 + rng() * 640);
+  // Sunlit faceted asteroids clustered in belts
+  for (let i = 0; i < 110; i++) {
+    const belt = i < 20 ? 520 + rng() * 190 : i < 65 ? 960 + rng() * 580 : 1760 + rng() * 640;
     const a = rng() * Math.PI * 2;
     asteroids.push({
-      x: Math.cos(a) * d,
-      y: Math.sin(a) * d,
-      vx: (rng() - 0.5) * 8,
-      vy: (rng() - 0.5) * 8,
-      r: 7 + rng() * 14,
+      x: Math.cos(a) * belt,
+      y: Math.sin(a) * belt,
+      vx: (rng() - 0.5) * 9,
+      vy: (rng() - 0.5) * 9,
+      r: 6 + rng() * 15,
       rot: rng() * Math.PI * 2,
-      vrot: (rng() - 0.5) * 0.9,
+      vrot: (rng() - 0.5) * 0.7,
       sides: 6 + Math.floor(rng() * 4),
+      crystal: rng() > 0.72,
     });
   }
 
-  // Parallax background stars
-  for (let i = 0; i < 950; i++) {
+  // Dense multi-depth starfield with bright diffraction-spike beacon stars
+  for (let i = 0; i < 1200; i++) {
+    const bright = rng() > 0.945;
     stars.push({
-      x: (rng() - 0.5) * 6400,
-      y: (rng() - 0.5) * 6400,
-      size: 0.7 + rng() * 1.9,
-      depth: 0.12 + rng() * 0.55,
-      alpha: 0.35 + rng() * 0.65,
-      tint: rng() > 0.82 ? '#ffd28a' : rng() > 0.65 ? '#9be7ff' : '#ffffff',
+      x: (rng() - 0.5) * 6200,
+      y: (rng() - 0.5) * 6200,
+      size: bright ? 2.1 + rng() * 1.4 : 0.65 + rng() * 1.45,
+      depth: 0.14 + rng() * 0.58,
+      alpha: bright ? 0.95 : 0.35 + rng() * 0.6,
+      bright,
+      tint: rng() > 0.78 ? '#ffe1a6' : rng() > 0.54 ? '#a8ecff' : rng() > 0.44 ? '#d8c2ff' : '#ffffff',
     });
   }
 
-  return { bodies, nebulae, asteroids, stars };
+  return {
+    bodies,
+    nebulae,
+    asteroids,
+    stars,
+    storm: { angle: 1.1, width: 0.45, speed: 0.09, active: false, timer: 24 },
+  };
 }
